@@ -1,0 +1,7 @@
+{
+	"PhysioType":	"generic",
+	"Columns":	["respiratory", "trigger"],
+	"SamplingFrequency":	50,
+	"StartTime":	-22.942,
+	"CMRRMeasurementUUID":	"55b2d40b-78a3-4d32-918b-bfb0891e4f6e"
+}

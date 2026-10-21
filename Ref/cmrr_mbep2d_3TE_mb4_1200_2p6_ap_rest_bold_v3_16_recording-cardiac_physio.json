@@ -1,0 +1,6 @@
+{
+	"PhysioType":	"generic",
+	"Columns":	["cardiac", "trigger"],
+	"SamplingFrequency":	200,
+	"StartTime":	-22.942
+}

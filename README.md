@@ -63,6 +63,22 @@ This keeps the spec-implied `trigger` semantics (scanner-only — see the BIDS [
 
 This is the deliberate divergence from bidsphysio: `bidsphysio` discards `PULS_TRIGGER` / `RESP_TRIGGER` entirely (`# we can ignore` at `dcm2bidsphysio.py:213`); `dcm2niix` preserves them on a dedicated channel so HRV / RETROICOR / cardiac-gated noise modelling consumers can use them without inferring peaks from the raw waveform. The test bundle's `Ref/_7_recording-cardiac_physio.tsv.gz` has 4 column-2 entries (scanner volumes) and 27 column-3 entries (PULS_TRIGGER); `Ref/_7_recording-respiratory_physio.tsv.gz` has 4 column-2 and 9 column-3.
 
+## CMRR measurement UUID (`In/9_cmrr_physio_uuid`)
+
+The [CMRR multiband sequences](https://github.com/CMRR-C2P/MB) write a per-measurement UUID into the Phoenix protocol (`sWipMemBlock.tFree`) of imaging series and into the header of the PhysioLog payload. dcm2niix (development builds after v1.0.20260819, [PR 1036](https://github.com/rordenlab/dcm2niix/pull/1036)) reports this as `CMRRMeasurementUUID` so BOLD and physio sidecars can be paired. It is a persistent source link, so it is emitted only with `-ba n`; the default `-ba y` suppresses it.
+
+`In/9_cmrr_physio_uuid` holds a sanitized fixture: three echoes of one CMRR multi-echo BOLD measurement plus its PhysioLog, with the real UUID replaced consistently by `55b2d40b-78a3-4d32-918b-bfb0891e4f6e` and all identifying metadata replaced with synthetic values (`SHA256SUMS` lists the checksums). `batch.sh` converts it under all three `-ba` modes so every branch of the gate is pinned:
+
+| Pass | Prefix | `CMRRMeasurementUUID` |
+|---|---|---|
+| default `-ba y` (strip dates + PII) | `cmrr_` | absent |
+| `-ba n` (keep both) | `uuid_` | present in all three imaging JSONs and both physio JSONs |
+| `-ba o` (strip PII only) | `pii_` | absent |
+
+`batch.sh` asserts presence and absence directly, so a regression fails even if the reference files were regenerated along with it.
+
+For CMRR sequences the same UUID is also the leading token of the Phoenix `sWipMemBlock.tFree`, reported as `WipMemBlock`. Under the default `-ba y` dcm2niix redacts it there too, so no `cmrr_` sidecar contains the UUID string; `-ba o` (`pii_`) and `-ba n` keep `WipMemBlock` verbatim by design. `batch.sh` asserts both the key gate and the `-ba y` value redaction.
+
 ## Links
 
  - [Siemens Physiologging code samples](https://www.magnetomworld.siemens-healthineers.com/clinical-corner/application-tips/physiologging) — this work is inspired by their reference `physiodcm2tsv.py`.

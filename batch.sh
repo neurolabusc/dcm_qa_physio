@@ -31,6 +31,7 @@ indir=${basedir}/In
 outdir=${basedir}/Out
 refdir=${basedir}/Ref
 flags='-b y -z n -f %p_%s'
+kCMRRKEY='CMRRMeasurementUUID'
 
 help_message="usage: batch.sh -i <in dir> -o <out dir> -r <ref dir> -f <dcm2niix flags>\n
 default in dir : ${indir}\n
@@ -83,6 +84,32 @@ fi
 set -x
 $exenam ${flags} -o "$outdir" "$indir"
 set +x
+
+# CMRRMeasurementUUID is emitted only under -ba n. Convert the sanitized CMRR
+# fixture under each remaining -ba mode so both suppression paths are pinned, not
+# just the default one; the filename prefixes keep the passes from colliding.
+# The same UUID leads sWipMemBlock.tFree: -ba y also redacts it from WipMemBlock,
+# while -ba o keeps WipMemBlock verbatim by design.
+uuiddir=${indir}/9_cmrr_physio_uuid
+if [ -d "$uuiddir" ]; then
+  set -x
+  $exenam -b y -z n -ba n -f uuid_%p_%s -o "$outdir" "$uuiddir"
+  $exenam -b y -z n -ba o -f pii_%p_%s -o "$outdir" "$uuiddir"
+  set +x
+  # Assert the gate directly rather than trusting the Ref diff alone. Count the
+  # matches: "any one file has it" would pass on a partial regression.
+  nWant=$(ls "$outdir"/uuid_*.json | wc -l | tr -d ' ')
+  nHave=$(grep -l "$kCMRRKEY" "$outdir"/uuid_*.json | wc -l | tr -d ' ')
+  [ "$nHave" = "$nWant" ] ||
+      { echo "FAIL: CMRRMeasurementUUID in $nHave of $nWant -ba n sidecars"; exit 1; }
+  if grep -l "$kCMRRKEY" "$outdir"/pii_*.json "$outdir"/cmrr_*.json 2>/dev/null | grep . ; then
+      echo "FAIL: CMRRMeasurementUUID present in a -ba y / -ba o sidecar"; exit 1
+  fi
+  # -ba y must also drop the value, not just the key: the same UUID leads tFree.
+  if grep -l "$(grep -ho '[0-9a-f]\{8\}-[0-9a-f]\{4\}-[0-9a-f]\{4\}-[0-9a-f]\{4\}-[0-9a-f]\{12\}' "$outdir"/uuid_*.json | head -1)" "$outdir"/cmrr_*.json 2>/dev/null | grep . ; then
+      echo "FAIL: measurement UUID still present in a -ba y sidecar (WipMemBlock)"; exit 1
+  fi
+fi
 
 # Validate JSON.
 exists python &&

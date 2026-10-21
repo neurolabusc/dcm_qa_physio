@@ -1,0 +1,6 @@
+{
+	"PhysioType":	"generic",
+	"Columns":	["respiratory", "trigger"],
+	"SamplingFrequency":	50,
+	"StartTime":	-22.942
+}
