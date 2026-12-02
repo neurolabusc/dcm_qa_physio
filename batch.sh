@@ -131,6 +131,12 @@ dsstore=${outdir}/.DS_Store
 #check differences
 
 set -x
-diff -x '.*' -br "$refdir" "$outdir" -I ConversionSoftwareVersion -I BidsGuess
+diff -x '.*' -x '*.tsv.gz' -br "$refdir" "$outdir" -I ConversionSoftwareVersion -I BidsGuess
 set +x
+# gzip bytes depend on the zlib build: compare physio content, not compressed bytes.
+for f in "$refdir"/*.tsv.gz "$outdir"/*.tsv.gz; do
+    b=$(basename "$f")
+    [[ -f "$refdir/$b" && -f "$outdir/$b" ]] || { echo "Only in one of Ref/Out: $b"; exit 1; }
+    cmp -s <(gzip -dc "$refdir/$b") <(gzip -dc "$outdir/$b") || { echo "Physio content differs: $b"; exit 1; }
+done
 

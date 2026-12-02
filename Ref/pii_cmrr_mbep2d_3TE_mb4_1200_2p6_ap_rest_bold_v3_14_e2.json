@@ -10,6 +10,7 @@
 	"SeriesInstanceUID": "1.2.826.0.1.3680043.8.498.863738571604197489772976725449782",
 	"StudyInstanceUID": "1.2.826.0.1.3680043.8.498.6372288940179171877112918424399",
 	"StudyID": "CMRR1036",
+	"FrameOfReferenceUID": "1.2.826.0.1.3680043.8.498.767755280027364643939397672",
 	"BodyPart": "BRAIN",
 	"PatientPosition": "HFS",
 	"ProcedureStepDescription": "Investigators TESTPI TESTST_2000JanFeb_Cima.X_temp2",
